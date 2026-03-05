@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- AudioForge.entitlements — NO sandbox, hardened runtime YES -->
+<plist version="1.0">
+<dict>
+    <!-- Explicitly disable sandbox — required for CoreAudio process taps + HAL plugin install -->
+    <key>com.apple.security.app-sandbox</key>
+    <false/>
+
+    <!-- Allow unsigned executable memory (needed by AVAudioEngine internals) -->
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+
+    <!-- Microphone access — needed if routing from input devices -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+</dict>
+</plist>
