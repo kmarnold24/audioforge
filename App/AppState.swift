@@ -1,6 +1,4 @@
 // AppState.swift — Global ObservableObject shared via environment
-// TODO: Hook up ProcessEnumerator refresh timer
-// TODO: Hook up PluginInstaller on init
 
 import SwiftUI
 import Combine
@@ -17,17 +15,13 @@ class AppState: ObservableObject {
     @Published var isPluginInstalled: Bool = false
     @Published var selectedTab: Tab = .mixer
 
-    // MARK: - Engines (Phase 2+)
-
-    // TODO: var tapManager: TapManager
-    // TODO: var virtualDeviceClient: VirtualDeviceClient
+    private let enumerator = ProcessEnumerator.shared
+    private var refreshTimer: Timer?
 
     // MARK: - Init
 
     init() {
-        // TODO: PluginInstaller.shared.checkInstallation { [weak self] installed in
-        //     self?.isPluginInstalled = installed
-        // }
+        isPluginInstalled = PluginInstaller.shared.isInstalled
         refreshProcesses()
         startRefreshTimer()
     }
@@ -35,28 +29,38 @@ class AppState: ObservableObject {
     // MARK: - Process list
 
     func refreshProcesses() {
-        // TODO: Replace with ProcessEnumerator.shared.enumerate()
-        // audioProcesses = ProcessEnumerator.shared.enumerate()
+        let fresh = enumerator.enumerate()
+        // Preserve user-modified state (tapped, effects) for processes that are still alive
+        audioProcesses = fresh.map { process in
+            if let existing = audioProcesses.first(where: { $0.id == process.id }) {
+                var updated = process
+                updated.isTapped = existing.isTapped
+                updated.effectsConfig = existing.effectsConfig
+                return updated
+            }
+            return process
+        }
     }
 
     private func startRefreshTimer() {
-        // TODO: Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-        //     self?.refreshProcesses()
-        // }
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.refreshProcesses()
+            }
+        }
     }
 
     // MARK: - Volume
 
     func setVolume(_ volume: Float, for process: AudioProcess) {
-        // TODO: CoreAudio kAudioProcessPropertyVolume setter
-        // Then update local model
+        enumerator.setVolume(volume, for: process.id)
         if let idx = audioProcesses.firstIndex(where: { $0.id == process.id }) {
             audioProcesses[idx].volume = volume
         }
     }
 
     func setMuted(_ muted: Bool, for process: AudioProcess) {
-        // TODO: CoreAudio mute property
+        enumerator.setMuted(muted, for: process.id)
         if let idx = audioProcesses.firstIndex(where: { $0.id == process.id }) {
             audioProcesses[idx].isMuted = muted
         }

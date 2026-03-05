@@ -44,9 +44,10 @@ extension AudioObjectID {
         guard AudioObjectGetPropertyDataSize(self, &address, 0, nil, &size) == noErr,
               size > 0 else { return [] }
         let count = Int(size) / MemoryLayout<T>.size
-        var array = [T](repeating: unsafeBitCast(0, to: T.self), count: count)
-        guard AudioObjectGetPropertyData(self, &address, 0, nil, &size, &array) == noErr else { return [] }
-        return array
+        let buffer = UnsafeMutablePointer<T>.allocate(capacity: count)
+        defer { buffer.deallocate() }
+        guard AudioObjectGetPropertyData(self, &address, 0, nil, &size, buffer) == noErr else { return [] }
+        return Array(UnsafeBufferPointer(start: buffer, count: count))
     }
 }
 
