@@ -18,7 +18,16 @@ struct ContentView: View {
                 switch appState.selectedTab {
                 case .mixer:    MixerView()
                 case .routing:  RoutingView()
-                case .recorder: RecorderView()
+                case .recorder:
+                    if #available(macOS 14.2, *) {
+                        RecorderView()
+                    } else {
+                        ContentUnavailableView(
+                            "Requires macOS 14.2+",
+                            systemImage: "exclamationmark.triangle",
+                            description: Text("Process tapping and recording require macOS 14.2 or later.")
+                        )
+                    }
                 }
             }
         }
